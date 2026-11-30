@@ -1059,3 +1059,243 @@ ol {
   color: var(--gray-400);
   line-height: 1.4;
 }
+
+/* ── Kehadiran & Kalender Member Styles ──────────────────────── */
+.att-matrix-wrapper {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  position: relative;
+}
+
+.att-matrix-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 750px;
+}
+
+.att-matrix-table th,
+.att-matrix-table td {
+  padding: 10px 10px;
+  text-align: center;
+  border-bottom: 1px solid var(--gray-200);
+  border-right: 1px solid var(--gray-100);
+  font-size: var(--text-sm);
+}
+
+.att-matrix-table th {
+  background: var(--gray-50);
+  color: var(--gray-600);
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.att-th-member,
+.att-td-member {
+  position: sticky;
+  left: 0;
+  text-align: left !important;
+  min-width: 150px;
+  max-width: 190px;
+  padding-left: var(--space-4) !important;
+}
+
+.att-th-member {
+  background: var(--gray-50);
+  z-index: 10;
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+}
+
+.att-td-member {
+  background: var(--white);
+  z-index: 5;
+  font-weight: var(--fw-semibold);
+  color: var(--gray-900);
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.03);
+}
+
+.att-matrix-table tr:hover .att-td-member {
+  background: var(--gray-50);
+}
+
+.att-matrix-table tr:hover td {
+  background: rgba(243, 244, 246, 0.5);
+}
+
+.att-present-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #DCFCE7;
+  color: #15803D;
+  font-weight: bold;
+  font-size: 13px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.att-present-badge:hover,
+.att-present-badge:focus {
+  transform: scale(1.18);
+  background: #BBF7D0;
+  outline: none;
+}
+
+.att-absent-mark {
+  color: #D1D5DB;
+  font-size: 14px;
+}
+
+/* Tooltip Custom */
+.has-tooltip {
+  position: relative;
+  display: inline-block;
+}
+
+.has-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 130%;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: rgba(17, 24, 39, 0.95);
+  color: #ffffff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: 240px;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 50;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  line-height: 1.3;
+}
+
+.has-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: 120%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 5px 5px 0 5px;
+  border-style: solid;
+  border-color: rgba(17, 24, 39, 0.95) transparent transparent transparent;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.2s ease;
+  z-index: 50;
+}
+
+.has-tooltip:hover::after,
+.has-tooltip:focus::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.has-tooltip:hover::before,
+.has-tooltip:focus::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Item checklist row dalam form input kehadiran */
+.att-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  gap: 12px;
+  transition: background 0.15s ease;
+}
+
+.att-input-row:hover {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+}
+
+.att-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--fw-semibold);
+  font-size: 14px;
+  color: var(--gray-800);
+  cursor: pointer;
+  flex: 1;
+}
+
+.att-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #16A34A;
+  cursor: pointer;
+}
+
+/* ── Mobile Responsive Optimizations for Kehadiran ── */
+@media (max-width: 640px) {
+  .att-th-member,
+  .att-td-member {
+    min-width: 125px !important;
+    max-width: 140px !important;
+    padding-left: 10px !important;
+    padding-right: 6px !important;
+  }
+  .att-td-member div:first-child {
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .att-td-member div:last-child {
+    font-size: 10px;
+  }
+  .att-matrix-table th,
+  .att-matrix-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .att-present-badge {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+  .modal-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .modal-form-grid-btn {
+    grid-template-columns: 1fr !important;
+  }
+  .modal-form-grid-btn button {
+    width: 100%;
+  }
+  .att-input-row {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .att-checkbox-label {
+    font-size: 13px;
+  }
+  .modal-box {
+    padding: var(--space-4) !important;
+    width: 95% !important;
+  }
+}
