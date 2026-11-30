@@ -1215,6 +1215,25 @@
       renderAttendanceMatrix();
     }
 
+    function normalizeAttDateKey(rawDate) {
+      if (!rawDate) return '';
+      if (typeof rawDate === 'string') {
+        const s = rawDate.trim();
+        const match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (match) {
+          return `${match[1]}-${String(match[2]).padStart(2, '0')}-${String(match[3]).padStart(2, '0')}`;
+        }
+        const dt = new Date(s);
+        if (!isNaN(dt.getTime())) {
+          return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+        return '';
+      }
+      const dt = rawDate instanceof Date ? rawDate : new Date(rawDate);
+      if (isNaN(dt.getTime())) return '';
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
     function renderAttendanceMatrix() {
       const monthVal = document.getElementById('att-filter-month').value;
       const koordinatorFilter = document.getElementById('att-filter-koordinator').value;
@@ -1229,9 +1248,12 @@
       const monthName = new Date(year, month - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
       document.getElementById('att-matrix-period-badge').textContent = `Periode: ${monthName}`;
 
+      const cleanKoordFilter = (koordinatorFilter || '').trim().toLowerCase();
       let membersToDisplay = [...allMembers];
       if (koordinatorFilter && koordinatorFilter !== 'all') {
-        membersToDisplay = membersToDisplay.filter(m => m.namaKoordinator === koordinatorFilter);
+        membersToDisplay = membersToDisplay.filter(
+          m => String(m.namaKoordinator || '').trim().toLowerCase() === cleanKoordFilter
+        );
       }
 
       const attendanceMap = new Map();
@@ -1239,14 +1261,21 @@
       let totalCashMonth = 0;
 
       allAttendance.forEach(rec => {
-        if (!rec.tanggal) return;
-        const [rY, rM, rD] = rec.tanggal.split('-').map(Number);
+        const dateKey = normalizeAttDateKey(rec.tanggal);
+        if (!dateKey) return;
+
+        const [rY, rM] = dateKey.split('-').map(Number);
         if (rY === year && rM === month) {
-          const key = `${rec.namaMember.trim().toLowerCase()}_${rec.tanggal}`;
+          const cleanMember = String(rec.namaMember || '').trim().toLowerCase();
+          if (!cleanMember) return;
+
+          const key = `${cleanMember}_${dateKey}`;
           attendanceMap.set(key, rec);
 
-          if (rec.status === 'Hadir') {
-            const belongs = membersToDisplay.some(m => m.namaMember.trim().toLowerCase() === rec.namaMember.trim().toLowerCase());
+          if (String(rec.status || '').trim() === 'Hadir') {
+            const belongs = membersToDisplay.some(
+              m => String(m.namaMember || '').trim().toLowerCase() === cleanMember
+            );
             if (belongs) {
               totalHadirMonth += 1;
               totalCashMonth += Number(rec.nominalIuran || 0);
@@ -1255,6 +1284,70 @@
         }
       });
 
+      document.getElementById('metric-att-total-sessions').textContent = totalHadirMonth;
+      document.getElementById('metric-att-total-cash').textContent = `Rp ${totalCashMonth.toLocaleString('id-ID')}`;
+
+      // Build THEAD
+      const thead = document.getElementById('att-matrix-thead');
+      let thHtml = '<tr><th class="att-th-member">Nama Member</th>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dObj = new Date(year, month - 1, day);
+        const dayInitial = dObj.toLocaleDateString('id-ID', { weekday: 'narrow' });
+        const isSunday = dObj.getDay() === 0;
+        thHtml += `<th style="text-align:center; min-width:32px; ${isSunday ? 'color:#DC2626;' : ''}">${day}<br><span style="font-size:10px; opacity:0.75;">${dayInitial}</span></th>`;
+      }
+      thHtml += '<th style="text-align:center; min-width:80px; background:#F0FDF4; color:#166534;">Hadir</th>';
+      thHtml += '<th style="text-align:center; min-width:110px; background:#F0FDF4; color:#166534;">Total Iuran</th>';
+      thHtml += '</tr>';
+      thead.innerHTML = thHtml;
+
+      // Build TBODY
+      const tbody = document.getElementById('att-matrix-tbody');
+      if (membersToDisplay.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${daysInMonth + 3}" style="text-align:center; padding:32px; color:var(--gray-500);">
+          Belum ada data member${koordinatorFilter !== 'all' ? ` untuk koordinator <strong>${koordinatorFilter}</strong>` : ''}.<br>
+          <button onclick="openMemberMgmtModal()" class="btn" style="margin-top:8px; padding:6px 14px; background:#991B1B; color:#fff; border-radius:6px; font-size:12px; cursor:pointer;">+ Tambah Member</button>
+        </td></tr>`;
+        return;
+      }
+
+      let tbodyHtml = '';
+      membersToDisplay.forEach(m => {
+        let memberHadirCount = 0;
+        let memberCashSum = 0;
+        const cleanMember = String(m.namaMember || '').trim().toLowerCase();
+
+        let cellsHtml = '';
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const key = `${cleanMember}_${dateStr}`;
+          const record = attendanceMap.get(key);
+
+          if (record && String(record.status || '').trim() === 'Hadir') {
+            memberHadirCount += 1;
+            const nominal = Number(record.nominalIuran || 0);
+            memberCashSum += nominal;
+            const formattedNominal = `Rp ${nominal.toLocaleString('id-ID')}`;
+            const tooltipText = `${day} ${monthName.split(' ')[0]} | Hadir | ${formattedNominal}`;
+            cellsHtml += `<td style="text-align:center;"><span class="att-present-badge has-tooltip" tabindex="0" role="button" aria-label="${m.namaMember} ${tooltipText}" data-tooltip="${tooltipText}" data-member="${m.namaMember}">✓</span></td>`;
+          } else {
+            cellsHtml += `<td style="text-align:center;"><span class="att-absent-mark">-</span></td>`;
+          }
+        }
+
+        tbodyHtml += `<tr>
+          <td class="att-td-member">
+            <div>${m.namaMember}</div>
+            <div style="font-size:11px; font-weight:normal; color:var(--gray-500);">${m.namaKoordinator}</div>
+          </td>
+          ${cellsHtml}
+          <td style="text-align:center; font-weight:bold; color:#166534; background:rgba(220, 252, 231, 0.4);">${memberHadirCount}</td>
+          <td style="text-align:center; font-weight:bold; color:#166534; background:rgba(220, 252, 231, 0.4);">Rp ${memberCashSum.toLocaleString('id-ID')}</td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = tbodyHtml;
+    }
       document.getElementById('metric-att-total-sessions').textContent = totalHadirMonth;
       document.getElementById('metric-att-total-cash').textContent = `Rp ${totalCashMonth.toLocaleString('id-ID')}`;
 
