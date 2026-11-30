@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>BadmintonKuy - Badminton Management System</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=1.1" />
   <link rel="manifest" href="manifest.json">
 
   <!-- html5-qrcode CDN -->
@@ -492,6 +492,156 @@
       border-radius: var(--radius-lg);
       padding: var(--space-5);
       border: 1px solid var(--gray-200);
+    }
+
+    /* ── Kehadiran Check-out Card Styling (Matching Admin) ────── */
+    .user-att-box {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      box-shadow: var(--shadow-1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .user-att-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .user-att-title {
+      font-size: 15px;
+      font-weight: var(--fw-bold);
+      color: var(--gray-900);
+    }
+
+    .user-att-sub {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    .user-att-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-att-action {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-att-check-all {
+      background: #DCFCE7;
+      color: #15803D;
+      border: 1px solid #BBF7D0;
+    }
+
+    .btn-att-uncheck-all {
+      background: #F3F4F6;
+      color: #4B5563;
+      border: 1px solid #E5E7EB;
+    }
+
+    .user-att-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px;
+    }
+
+    .user-att-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+      gap: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .user-att-row.active {
+      background: #F0FDF4;
+      border-color: #BBF7D0;
+    }
+
+    .user-att-row-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--gray-800);
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .user-att-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: #16A34A;
+      cursor: pointer;
+    }
+
+    .user-att-iuran-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #15803D;
+      background: #DCFCE7;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .user-att-iuran-input {
+      width: 92px;
+      height: 34px;
+      padding: 2px 8px;
+      font-size: 13px;
+      border: 1px solid #D1D5DB;
+      border-radius: 6px;
+      text-align: right;
+      font-weight: 600;
+      color: #15803D;
+      background: #FFFFFF;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .user-att-iuran-input:focus {
+      outline: none;
+      border-color: #16A34A;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+    }
+
+    .user-att-iuran-input:disabled {
+      background: #F3F4F6;
+      color: #9CA3AF;
+      border-color: #E5E7EB;
+    }
+
+    .user-att-footer {
+      border-top: 1px solid #E5E7EB;
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--gray-600);
     }
 
     .summary-title {
@@ -1400,14 +1550,17 @@
 
       if (members.length > 0) {
         let itemsHtml = members.map(m => {
-          const nominal = Number(m.defaultIuran) || 20000;
+          const nominal = m.defaultIuran !== undefined && m.defaultIuran !== null && m.defaultIuran !== '' ? Number(m.defaultIuran) : 10000;
           return `
-            <div class="user-att-item" data-member="${m.namaMember}" data-iuran="${nominal}">
-              <label class="user-att-item-label">
-                <input type="checkbox" class="att-checkbox user-att-checkbox" checked />
-                <span class="user-att-item-name">${m.namaMember}</span>
+            <div class="user-att-row active" data-member="${m.namaMember}">
+              <label class="user-att-row-label">
+                <input type="checkbox" class="user-att-checkbox" checked />
+                <span>${m.namaMember}</span>
               </label>
-              <span class="user-att-item-iuran">Rp ${nominal.toLocaleString('id-ID')}</span>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span style="font-size:12px; color:var(--gray-500); font-weight:600;">Rp</span>
+                <input type="number" class="user-att-iuran-input" value="${nominal}" min="0" step="1000" />
+              </div>
             </div>
           `;
         }).join('');
@@ -1417,11 +1570,11 @@
             <div class="user-att-header">
               <div>
                 <div class="user-att-title">👥 Kehadiran Anggota</div>
-                <div class="user-att-sub">Centang anggota yang hadir bermain</div>
+                <div class="user-att-sub">Centang anggota hadir & nominal iuran dapat diedit</div>
               </div>
               <div class="user-att-actions">
-                <button type="button" class="btn-mini btn-mini-green" id="btn-user-check-all">✓ Semua</button>
-                <button type="button" class="btn-mini btn-mini-gray" id="btn-user-uncheck-all">✕ Batal</button>
+                <button type="button" class="btn-att-action btn-att-check-all" id="btn-user-check-all">✓ Centang Semua</button>
+                <button type="button" class="btn-att-action btn-att-uncheck-all" id="btn-user-uncheck-all">✕ Batal Semua</button>
               </div>
             </div>
 
@@ -1429,21 +1582,16 @@
               ${itemsHtml}
             </div>
 
-            <div class="user-att-summary-banner">
-              <div class="user-att-summary-item">
-                <span class="user-att-summary-label">Total Hadir</span>
-                <span class="user-att-summary-value" id="user-att-total-hadir">—</span>
-              </div>
-              <div class="user-att-summary-item" style="text-align:right;">
-                <span class="user-att-summary-label">Total Kas / Iuran</span>
-                <span class="user-att-summary-value" id="user-att-total-kas">—</span>
-              </div>
+            <div class="user-att-footer">
+              <div>Total Hadir: <strong id="user-att-total-hadir" style="color:#16A34A; font-size:15px; font-weight:700;">—</strong></div>
+              <div>Total Iuran: <strong id="user-att-total-kas" style="color:#059669; font-size:15px; font-weight:700;">—</strong></div>
             </div>
           </div>
         `;
 
-        container.querySelectorAll('.user-att-checkbox').forEach(cb => {
-          cb.addEventListener('change', updateCheckoutAttendanceTotals);
+        container.querySelectorAll('.user-att-checkbox, .user-att-iuran-input').forEach(el => {
+          el.addEventListener('change', updateCheckoutAttendanceTotals);
+          el.addEventListener('input', updateCheckoutAttendanceTotals);
         });
 
         document.getElementById('btn-user-check-all').addEventListener('click', () => {
@@ -1496,19 +1644,26 @@
     }
 
     function updateCheckoutAttendanceTotals() {
-      const items = document.querySelectorAll('#user-att-list-el .user-att-item');
+      const rows = document.querySelectorAll('#user-att-list-el .user-att-row');
       let hadir = 0;
       let totalKas = 0;
       const records = [];
 
-      items.forEach(item => {
-        const memberName = item.dataset.member;
-        const iuran = Number(item.dataset.iuran) || 0;
-        const isChecked = item.querySelector('.user-att-checkbox').checked;
+      rows.forEach(r => {
+        const memberName = r.dataset.member;
+        const inputEl = r.querySelector('.user-att-iuran-input');
+        const iuran = inputEl ? Number(inputEl.value) || 0 : 0;
+        const cb = r.querySelector('.user-att-checkbox');
+        const isChecked = cb ? cb.checked : false;
 
         if (isChecked) {
           hadir++;
           totalKas += iuran;
+          r.classList.add('active');
+          if (inputEl) inputEl.disabled = false;
+        } else {
+          r.classList.remove('active');
+          if (inputEl) inputEl.disabled = true;
         }
 
         records.push({
