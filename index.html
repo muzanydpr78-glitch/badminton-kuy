@@ -737,10 +737,13 @@
 
       <form class="checkin-form" id="form-checkin" novalidate>
         <div class="form-group">
-          <label class="form-label" for="pic-name">Nama PIC / Penanggung Jawab - Nama Group / Divisi</label>
-          <input id="pic-name" type="text" class="form-input" placeholder="Contoh: MUZANY - MBG" autocomplete="name"
-            inputmode="text" aria-label="Nama PIC" aria-describedby="pic-name-hint" aria-required="true" required />
-          <span id="pic-name-hint" class="form-hint">Nama yang bertanggung jawab atas sesi ini</span>
+          <label class="form-label" for="pic-name">Nama Koordinator / PIC Lapangan</label>
+          <div style="position:relative;">
+            <input id="pic-name" type="text" class="form-input" placeholder="Pilih koordinator atau ketik nama PIC" list="list-pic-koordinator" autocomplete="off"
+              aria-label="Nama Koordinator atau PIC" aria-describedby="pic-name-hint" aria-required="true" required />
+            <datalist id="list-pic-koordinator"></datalist>
+          </div>
+          <span id="pic-name-hint" class="form-hint">Pilih dari daftar koordinator terdaftar atau ketik manual</span>
           <span class="form-error" id="pic-name-error">Nama PIC wajib diisi</span>
         </div>
 
@@ -858,23 +861,7 @@
 
       <form id="form-checkout" novalidate style="display:flex;flex-direction:column;gap:var(--space-6);flex:1;">
 
-        <!-- Jumlah Anggota -->
-        <div class="form-group">
-          <label class="form-label">Jumlah Anggota Hadir</label>
-          <div class="stepper-row">
-            <div class="stepper">
-              <button type="button" class="stepper-btn" id="btn-members-dec"
-                aria-label="Kurangi jumlah anggota">−</button>
-              <span class="stepper-value" id="val-members" aria-live="polite" aria-atomic="true" role="spinbutton"
-                aria-valuemin="1" aria-valuenow="2">2</span>
-              <button type="button" class="stepper-btn" id="btn-members-inc"
-                aria-label="Tambah jumlah anggota">+</button>
-            </div>
-            <span class="text-muted text-body-m">orang</span>
-          </div>
-        </div>
-
-        <!-- Shuttlecock -->
+        <!-- Shuttlecock Baru Dipakai -->
         <div class="form-group">
           <label class="form-label">Shuttlecock Baru Dipakai</label>
           <div class="stepper-row">
@@ -888,13 +875,9 @@
           </div>
         </div>
 
-        <!-- Pemasukan Kas -->
-        <div class="form-group">
-          <label class="form-label" for="cash-income">Pemasukan Kas (Rp)</label>
-          <div style="position:relative;">
-            <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;" aria-hidden="true">💰</span>
-            <input id="cash-income" type="number" class="form-input" placeholder="Contoh: 50000" min="0" step="1000" style="padding-left:42px;" />
-          </div>
+        <!-- Kehadiran Anggota & Total Iuran Kas (Otomatis) -->
+        <div id="checkout-attendance-container">
+          <!-- Di-render dinamis oleh JavaScript -->
         </div>
 
         <!-- Summary -->
@@ -999,6 +982,9 @@
     let html5QrCode = null;
     let membersCount = 2;
     let shuttleCount = 0;
+    let cashIncome = 0;
+    let registeredMembers = [];
+    let checkoutAttendanceRecords = [];
     let membersPressTimer = null;
     let shuttlePressTimer = null;
 
@@ -1232,6 +1218,9 @@
   }
     /* ── Check-in Form ───────────────────────────────────────── */
     function showCheckinForm(courtId) {
+      // Refresh koordinator datalist
+      fetchRegisteredMembers();
+
       // Update badge
       document.getElementById('court-badge').textContent = `📍 ${courtId}`;
 
@@ -1346,6 +1335,30 @@
       showScreen('active', 'fade');
     }
 
+    /* ── Fetch Registered Members & Koordinator ─────────────── */
+    async function fetchRegisteredMembers() {
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_members`, { redirect: 'follow' });
+        const json = await res.json();
+        registeredMembers = json.data || [];
+        populateKoordinatorDatalist();
+      } catch (err) {
+        registeredMembers = [];
+      }
+    }
+
+    function populateKoordinatorDatalist() {
+      const datalist = document.getElementById('list-pic-koordinator');
+      if (!datalist) return;
+      const set = new Set();
+      registeredMembers.forEach(m => {
+        if (m.namaKoordinator && m.namaKoordinator.trim()) {
+          set.add(m.namaKoordinator.trim());
+        }
+      });
+      datalist.innerHTML = Array.from(set).sort().map(k => `<option value="${k}">`).join('');
+    }
+
     /* ── Check-out Screen ────────────────────────────────────── */
     function showCheckoutForm() {
       const session = currentSession || loadSession();
@@ -1359,11 +1372,12 @@
       const elapsed = Date.now() - session.checkInTime;
       document.getElementById('checkout-duration').textContent = formatDurationHuman(elapsed);
 
-      // Reset steppers
-      membersCount = 2;
+      // Reset shuttlecock
       shuttleCount = 0;
-      updateStepper('members', membersCount);
       updateStepper('shuttle', shuttleCount);
+
+      // Render attendance checklist for this coordinator
+      renderCheckoutAttendance(session.picName);
 
       showScreen('checkout', 'slide');
 
@@ -1374,37 +1388,173 @@
           const el = Date.now() - session.checkInTime;
           durationEl.textContent = formatDurationHuman(el);
         }, 1000);
-        // cleanup on next navigation
         screens.checkout._durationInterval = durationInterval;
       }
     }
 
-    /* ── Stepper Logic ───────────────────────────────────────── */
+    /* ── Dynamic Attendance Checklist at Checkout ────────────── */
+    function renderCheckoutAttendance(picName) {
+      const container = document.getElementById('checkout-attendance-container');
+      const cleanPic = (picName || '').trim().toLowerCase();
+      const members = registeredMembers.filter(m => (m.namaKoordinator || '').trim().toLowerCase() === cleanPic);
+
+      if (members.length > 0) {
+        let itemsHtml = members.map(m => {
+          const nominal = Number(m.defaultIuran) || 20000;
+          return `
+            <div class="user-att-item" data-member="${m.namaMember}" data-iuran="${nominal}">
+              <label class="user-att-item-label">
+                <input type="checkbox" class="att-checkbox user-att-checkbox" checked />
+                <span class="user-att-item-name">${m.namaMember}</span>
+              </label>
+              <span class="user-att-item-iuran">Rp ${nominal.toLocaleString('id-ID')}</span>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="user-att-box">
+            <div class="user-att-header">
+              <div>
+                <div class="user-att-title">👥 Kehadiran Anggota</div>
+                <div class="user-att-sub">Centang anggota yang hadir bermain</div>
+              </div>
+              <div class="user-att-actions">
+                <button type="button" class="btn-mini btn-mini-green" id="btn-user-check-all">✓ Semua</button>
+                <button type="button" class="btn-mini btn-mini-gray" id="btn-user-uncheck-all">✕ Batal</button>
+              </div>
+            </div>
+
+            <div class="user-att-list" id="user-att-list-el">
+              ${itemsHtml}
+            </div>
+
+            <div class="user-att-summary-banner">
+              <div class="user-att-summary-item">
+                <span class="user-att-summary-label">Total Hadir</span>
+                <span class="user-att-summary-value" id="user-att-total-hadir">—</span>
+              </div>
+              <div class="user-att-summary-item" style="text-align:right;">
+                <span class="user-att-summary-label">Total Kas / Iuran</span>
+                <span class="user-att-summary-value" id="user-att-total-kas">—</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('.user-att-checkbox').forEach(cb => {
+          cb.addEventListener('change', updateCheckoutAttendanceTotals);
+        });
+
+        document.getElementById('btn-user-check-all').addEventListener('click', () => {
+          container.querySelectorAll('.user-att-checkbox').forEach(cb => cb.checked = true);
+          updateCheckoutAttendanceTotals();
+        });
+
+        document.getElementById('btn-user-uncheck-all').addEventListener('click', () => {
+          container.querySelectorAll('.user-att-checkbox').forEach(cb => cb.checked = false);
+          updateCheckoutAttendanceTotals();
+        });
+
+        updateCheckoutAttendanceTotals();
+      } else {
+        // Fallback for manual/guest PIC without registered members
+        container.innerHTML = `
+          <div class="user-att-box" style="background:#F9FAFB;">
+            <div style="font-size:12px; color:var(--gray-600); margin-bottom:8px;">
+              ℹ️ PIC <strong>${picName}</strong> tidak memiliki daftar anggota terdaftar. Masukkan data sesi secara manual:
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label class="form-label">Jumlah Anggota Hadir</label>
+              <div class="stepper-row">
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" id="btn-members-dec">−</button>
+                  <span class="stepper-value" id="val-members">2</span>
+                  <button type="button" class="stepper-btn" id="btn-members-inc">+</button>
+                </div>
+                <span class="text-muted text-body-m">orang</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="manual-cash-income">Pemasukan Kas (Rp)</label>
+              <input id="manual-cash-income" type="number" class="form-input" placeholder="0" min="0" step="1000" value="0" />
+            </div>
+          </div>
+        `;
+        membersCount = 2;
+        cashIncome = 0;
+        checkoutAttendanceRecords = [];
+        setupStepper('members', 1);
+        updateStepper('members', 2);
+        const cashInput = document.getElementById('manual-cash-income');
+        if (cashInput) {
+          cashInput.addEventListener('input', function() {
+            cashIncome = Number(this.value) || 0;
+          });
+        }
+      }
+    }
+
+    function updateCheckoutAttendanceTotals() {
+      const items = document.querySelectorAll('#user-att-list-el .user-att-item');
+      let hadir = 0;
+      let totalKas = 0;
+      const records = [];
+
+      items.forEach(item => {
+        const memberName = item.dataset.member;
+        const iuran = Number(item.dataset.iuran) || 0;
+        const isChecked = item.querySelector('.user-att-checkbox').checked;
+
+        if (isChecked) {
+          hadir++;
+          totalKas += iuran;
+        }
+
+        records.push({
+          nama_member: memberName,
+          status: isChecked ? 'Hadir' : 'Tidak Hadir',
+          nominal_iuran: isChecked ? iuran : 0
+        });
+      });
+
+      membersCount = hadir;
+      cashIncome = totalKas;
+      checkoutAttendanceRecords = records;
+
+      const elHadir = document.getElementById('user-att-total-hadir');
+      const elKas = document.getElementById('user-att-total-kas');
+      if (elHadir) elHadir.textContent = `${hadir} orang`;
+      if (elKas) elKas.textContent = `Rp ${totalKas.toLocaleString('id-ID')}`;
+    }
+
+    /* ── Stepper Logic (Shuttlecock & Fallback Members) ───────── */
     function updateStepper(type, value) {
       const el = document.getElementById(`val-${type}`);
+      if (!el) return;
       el.textContent = value;
       el.setAttribute('aria-valuenow', value);
 
-      if (type === 'members') {
-        document.getElementById('btn-members-dec').disabled = value <= 1;
-      } else {
-        document.getElementById('btn-shuttle-dec').disabled = value <= 0;
+      const decBtn = document.getElementById(`btn-${type}-dec`);
+      if (decBtn) {
+        decBtn.disabled = type === 'members' ? value <= 1 : value <= 0;
       }
     }
 
     function setupStepper(type, minVal) {
-      const incId = `btn-${type === 'members' ? 'members' : 'shuttle'}-inc`;
-      const decId = `btn-${type === 'members' ? 'members' : 'shuttle'}-dec`;
+      const incId = `btn-${type}-inc`;
+      const decId = `btn-${type}-dec`;
 
       const getVal = () => type === 'members' ? membersCount : shuttleCount;
       const setVal = v => {
         if (type === 'members') membersCount = v;
         else shuttleCount = v;
-        updateStepper(type === 'members' ? 'members' : 'shuttle', v);
+        updateStepper(type, v);
       };
 
       const incEl = document.getElementById(incId);
       const decEl = document.getElementById(decId);
+      if (!incEl || !decEl) return;
 
       // Click
       incEl.addEventListener('click', () => setVal(getVal() + 1));
@@ -1428,7 +1578,6 @@
       });
     }
 
-    setupStepper('members', 1);
     setupStepper('shuttle', 0);
 
     /* ── Check-out Submit ────────────────────────────────────── */
@@ -1448,18 +1597,23 @@
       btn.innerHTML = '<span class="btn-spinner"></span> Menyelesaikan...';
 
       const checkOutTime = Date.now();
-      const cashIncome = Number(document.getElementById('cash-income').value || 0);
 
       try {
         if (GAS_URL) {
-          const formData = new URLSearchParams({
+          const payloadObj = {
             action: 'checkout',
             id_transaksi: session.txnId,
             waktu_checkout: new Date(checkOutTime).toISOString(),
             jumlah_anggota: membersCount,
             shuttlecock_terpakai: shuttleCount,
             pemasukan_kas: cashIncome,
-          });
+          };
+
+          if (checkoutAttendanceRecords && checkoutAttendanceRecords.length > 0) {
+            payloadObj.attendance_records = JSON.stringify(checkoutAttendanceRecords);
+          }
+
+          const formData = new URLSearchParams(payloadObj);
           
           const response = await fetch(GAS_URL, {
             method: 'POST',
@@ -1467,7 +1621,6 @@
             body: formData,
           });
           
-          // Tangkap balasan JSON dari Apps Script dengan aman
           const result = await response.json();
 
           if (result.status !== 'success') {
@@ -1488,6 +1641,7 @@
         stopTimer();
         clearSession();
         currentSession = null;
+        checkoutAttendanceRecords = [];
 
         // Confetti!
         launchConfetti();
@@ -1598,6 +1752,9 @@
 
     /* ── Init ────────────────────────────────------------------ */
     function init() {
+      // Ambil data member & koordinator untuk datalist dan checkout
+      fetchRegisteredMembers();
+
       // Check LocalStorage for active session
       const session = loadSession();
       if (session) {
