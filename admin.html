@@ -115,6 +115,7 @@
     .page-subtitle { font-size: var(--text-md); color: var(--gray-500); margin-top: 4px; }
 
     #panel-dashboard .content-area,
+    #panel-attendance .content-area,
     #panel-log .content-area,
     #panel-qr .content-area,
     #panel-admin-mgmt .content-area,
@@ -181,7 +182,26 @@
       .navbar-nav, .navbar-logout { display: none !important; }
       .navbar-hamburger { display: flex !important; }
       .summary-cards { grid-template-columns: 1fr; }
-      .admin-page-header, #panel-dashboard .content-area, #panel-log .content-area, #panel-qr .content-area, #panel-admin-mgmt .content-area, #panel-settings .content-area { padding: var(--space-4); }
+      .admin-page-header, 
+      #panel-dashboard .content-area, 
+      #panel-attendance .content-area,
+      #panel-log .content-area, 
+      #panel-qr .content-area, 
+      #panel-admin-mgmt .content-area, 
+      #panel-settings .content-area { 
+        padding: var(--space-4); 
+      }
+      .att-header-actions {
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: 1fr;
+        gap: 8px !important;
+      }
+      .att-header-actions .btn {
+        width: 100%;
+        text-align: center;
+        justify-content: center;
+      }
     }
     @media (min-width: 769px) {
       .mobile-drawer-overlay, .mobile-drawer { display: none !important; }
@@ -223,6 +243,7 @@
       </a>
       <div class="navbar-nav">
         <button class="nav-link active" id="nav-dashboard">Dashboard</button>
+        <button class="nav-link" id="nav-attendance">Kehadiran</button>
         <button class="nav-link" id="nav-log">Log Data</button>
         <button class="nav-link" id="nav-qr">Cetak QR</button>
         <button class="nav-link" id="nav-admin-mgmt" style="display: none;">Manajemen Admin</button>
@@ -240,6 +261,7 @@
     <div class="mobile-drawer" id="mobile-drawer">
       <div class="drawer-header"><span class="drawer-title">🏸 Badminton Admin</span><button class="drawer-close" id="btn-drawer-close">✕</button></div>
       <button class="drawer-nav-link active" data-drawer-nav="dashboard">Dashboard</button>
+      <button class="drawer-nav-link" data-drawer-nav="attendance">Kehadiran</button>
       <button class="drawer-nav-link" data-drawer-nav="log">Log Data</button>
       <button class="drawer-nav-link" data-drawer-nav="qr">Cetak QR</button>
       <button class="drawer-nav-link" data-drawer-nav="admin-mgmt" id="drawer-nav-admin-mgmt" style="display: none;">Manajemen Admin</button>
@@ -301,6 +323,84 @@
               <table class="live-table">
                 <thead><tr><th>Lapangan</th><th>PIC</th><th>Check-in</th><th>Durasi</th><th>ID Transaksi</th></tr></thead>
                 <tbody id="live-courts-body"><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--gray-500);">Tidak ada lapangan aktif</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEHADIRAN PANEL -->
+      <div class="admin-panel" id="panel-attendance">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="page-title">Kehadiran Member</h1>
+            <p class="page-subtitle">Rekap kalender kehadiran & nominal iuran anggota per koordinator</p>
+          </div>
+          <div class="att-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="btn-open-modal-attendance" style="background:#16A34A; color:#fff; border:none; padding:10px 16px; border-radius:6px; cursor:pointer; font-weight:600;">+ Input Kehadiran</button>
+            <button class="btn" id="btn-open-modal-member" style="background:#991B1B; color:#fff; border:none; padding:10px 16px; border-radius:6px; cursor:pointer; font-weight:600;">👥 Kelola Member</button>
+            <button class="btn" id="btn-export-attendance-raw" style="background:#059669; color:#fff; border:none; padding:10px 16px; border-radius:6px; cursor:pointer; font-weight:600;">📥 Export Raw Data</button>
+          </div>
+        </div>
+        <div class="content-area">
+          <!-- Summary Cards Kehadiran -->
+          <div class="summary-cards">
+            <div class="summary-card">
+              <div class="card-value" id="metric-att-total-sessions" style="color:#16A34A;">—</div>
+              <div class="card-label">Total Kehadiran Bulan Ini</div>
+            </div>
+            <div class="summary-card">
+              <div class="card-value" id="metric-att-total-cash" style="color:#059669; font-size:26px;">—</div>
+              <div class="card-label">Total Iuran Terkumpul</div>
+            </div>
+            <div class="summary-card">
+              <div class="card-value" id="metric-att-total-members" style="color:#2563EB;">—</div>
+              <div class="card-label">Total Member Terdaftar</div>
+            </div>
+            <div class="summary-card">
+              <div class="card-value" id="metric-att-total-koordinator" style="color:#7C3AED;">—</div>
+              <div class="card-label">Total Koordinator</div>
+            </div>
+          </div>
+
+          <!-- Filter Periode & Koordinator -->
+          <div class="card" style="background:#fff; padding:16px; border-radius:8px; box-shadow:var(--shadow-1); display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="flex:1; min-width:160px;">
+              <label style="font-size:12px; font-weight:600; color:var(--gray-600);">Pilih Periode Bulan</label>
+              <input type="month" id="att-filter-month" class="form-input" style="color:#000; border:1px solid #ccc; margin-top:4px;" />
+            </div>
+            <div style="flex:1; min-width:200px;">
+              <label style="font-size:12px; font-weight:600; color:var(--gray-600);">Filter Koordinator</label>
+              <select id="att-filter-koordinator" class="form-input" style="color:#000; border:1px solid #ccc; margin-top:4px; height:42px;">
+                <option value="all">Semua Koordinator</option>
+              </select>
+            </div>
+            <button id="btn-apply-att-filter" class="btn" style="height:42px; padding:0 16px; background:#16A34A; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Terapkan Filter</button>
+            <button id="btn-refresh-att" class="btn" style="height:42px; padding:0 16px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Refresh</button>
+          </div>
+
+          <!-- Calendar Matrix Table Section -->
+          <div class="table-container">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Matriks Kalender Kehadiran & Iuran</h2>
+                <p style="font-size:12px; color:var(--gray-500); margin-top:2px;">Arahkan kursor atau sentuh tanda centang (✓) untuk melihat detail nominal iuran.</p>
+              </div>
+              <div id="att-matrix-period-badge" style="font-size:13px; font-weight:600; background:var(--primary-100); color:var(--primary-700); padding:4px 10px; border-radius:20px;">—</div>
+            </div>
+            <div class="att-matrix-wrapper">
+              <table class="att-matrix-table" id="table-attendance-matrix">
+                <thead id="att-matrix-thead">
+                  <tr>
+                    <th class="att-th-member">Nama Member</th>
+                    <th>Memuat kalender...</th>
+                  </tr>
+                </thead>
+                <tbody id="att-matrix-tbody">
+                  <tr>
+                    <td colspan="10" style="text-align:center; padding:32px; color:var(--gray-500);">Memuat data kehadiran...</td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </div>
@@ -491,6 +591,115 @@
     </div>
   </div>
 
+  <!-- MODAL: INPUT KEHADIRAN & IURAN -->
+  <div class="modal-backdrop" id="modal-attendance-input">
+    <div class="modal-box" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:18px;font-weight:bold;color:var(--gray-900);">Input Kehadiran & Iuran</h3>
+          <p style="font-size:12px;color:var(--gray-500);margin-top:2px;">Pilih koordinator dan centang kehadiran anggota</p>
+        </div>
+        <button class="modal-close" id="btn-close-modal-att">✕</button>
+      </div>
+      <form id="form-attendance-input" style="display:flex; flex-direction:column; gap:16px; overflow-y:auto; padding-right:4px;">
+        <div class="modal-form-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div>
+            <label style="font-size:13px;font-weight:600;">Tanggal Sesi</label>
+            <input type="date" id="input-att-date" class="form-input" style="color:#000;border:1px solid #ccc;margin-top:4px;" required />
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:600;">Koordinator</label>
+            <select id="input-att-koordinator" class="form-input" style="color:#000;border:1px solid #ccc;margin-top:4px;height:42px;" required>
+              <option value="">-- Pilih Koordinator --</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--gray-200); padding-top:12px;">
+          <span style="font-size:13px; font-weight:600; color:var(--gray-700);">Daftar Member & Iuran</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="btn-att-check-all" style="font-size:11px; padding:4px 8px; border-radius:4px; background:#DCFCE7; color:#15803D; border:none; cursor:pointer; font-weight:600;">✓ Centang Semua</button>
+            <button type="button" id="btn-att-uncheck-all" style="font-size:11px; padding:4px 8px; border-radius:4px; background:#F3F4F6; color:#4B5563; border:none; cursor:pointer; font-weight:600;">✕ Batal Semua</button>
+          </div>
+        </div>
+
+        <div id="att-member-checklist-container" style="display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto; padding:2px;">
+          <div style="text-align:center; padding:24px; color:var(--gray-400); font-size:13px;">Silakan pilih koordinator di atas untuk menampilkan anggota</div>
+        </div>
+
+        <div style="border-top:1px solid var(--gray-200); padding-top:14px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-size:12px; color:var(--gray-600);">
+            Total Hadir: <strong id="att-summary-count" style="color:#16A34A;">0</strong> | Kas Terhitung: <strong id="att-summary-amount" style="color:#059669;">Rp 0</strong>
+          </div>
+          <button type="submit" id="btn-save-attendance" style="padding:10px 20px;background:#16A34A;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Simpan Kehadiran</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: KELOLA MEMBER & KOORDINATOR -->
+  <div class="modal-backdrop" id="modal-member-mgmt">
+    <div class="modal-box" style="max-width: 620px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:18px;font-weight:bold;color:var(--gray-900);">Kelola Member & Koordinator</h3>
+          <p style="font-size:12px;color:var(--gray-500);margin-top:2px;">Tambah dan kelola daftar anggota badminton</p>
+        </div>
+        <button class="modal-close" id="btn-close-modal-member">✕</button>
+      </div>
+
+      <div style="overflow-y:auto; padding-right:4px; display:flex; flex-direction:column; gap:20px;">
+        <!-- Form Tambah Member -->
+        <div style="background:var(--gray-50); border:1px solid var(--gray-200); padding:16px; border-radius:8px;">
+          <h4 style="font-size:14px; font-weight:700; margin-bottom:12px; color:var(--gray-800);">+ Tambah Member Baru</h4>
+          <form id="form-add-member" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="modal-form-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+              <div>
+                <label style="font-size:12px; font-weight:600;">Nama Member</label>
+                <input type="text" id="new-member-name" class="form-input" style="color:#000;border:1px solid #ccc;margin-top:4px;" placeholder="Contoh: Hasyim" required />
+              </div>
+              <div>
+                <label style="font-size:12px; font-weight:600;">Nama Koordinator</label>
+                <input type="text" id="new-member-koordinator" class="form-input" style="color:#000;border:1px solid #ccc;margin-top:4px;" placeholder="Ketik nama koordinator" list="list-koordinator-datalist" required />
+                <datalist id="list-koordinator-datalist"></datalist>
+              </div>
+            </div>
+            <div class="modal-form-grid-btn" style="display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:flex-end;">
+              <div>
+                <label style="font-size:12px; font-weight:600;">Nominal Iuran Default (Rp)</label>
+                <input type="number" id="new-member-iuran" class="form-input" style="color:#000;border:1px solid #ccc;margin-top:4px;" value="20000" min="0" step="1000" required />
+              </div>
+              <button type="submit" id="btn-submit-member" style="height:42px; padding:0 18px; background:#991B1B; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Simpan Member</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tabel Daftar Member Terdaftar -->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h4 style="font-size:14px; font-weight:700; color:var(--gray-800);">Daftar Member Aktif</h4>
+            <span id="member-total-badge" style="font-size:11px; font-weight:600; background:var(--gray-200); padding:2px 8px; border-radius:12px;">0 Member</span>
+          </div>
+          <div style="border:1px solid var(--gray-200); border-radius:6px; overflow:hidden; max-height:240px; overflow-y:auto;">
+            <table class="data-table" style="font-size:13px;">
+              <thead>
+                <tr>
+                  <th style="padding:8px 12px;">Member</th>
+                  <th style="padding:8px 12px;">Koordinator</th>
+                  <th style="padding:8px 12px;">Iuran</th>
+                  <th style="padding:8px 12px; text-align:center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="member-table-body">
+                <tr><td colspan="4" style="text-align:center; padding:16px; color:var(--gray-500);">Memuat data member...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- JAVASCRIPT -->
   <script>
     'use strict';
@@ -501,6 +710,8 @@
     let currentAdminName = sessionStorage.getItem('admin_name') || 'Admin';
     let playersChartInstance = null;
     let shuttleChartInstance = null;
+    let allMembers = [];
+    let allAttendance = [];
 
     if (sessionStorage.getItem(LS_ADMIN_KEY) === 'true') {
       document.getElementById('screen-login').classList.remove('active');
@@ -578,12 +789,14 @@
       if (navBtn) navBtn.classList.add('active');
       if (drawerBtn) drawerBtn.classList.add('active');
 
+      if (name === 'attendance') initAttendancePanel();
       if (name === 'log') fetchAndRenderLog();
       if (name === 'qr') fetchAndRenderQRList();
       if (name === 'admin-mgmt') fetchAndRenderAdmins();
     }
 
     document.getElementById('nav-dashboard').addEventListener('click', () => switchPanel('dashboard'));
+    document.getElementById('nav-attendance').addEventListener('click', () => switchPanel('attendance'));
     document.getElementById('nav-log').addEventListener('click', () => switchPanel('log'));
     document.getElementById('nav-qr').addEventListener('click', () => switchPanel('qr'));
     document.getElementById('nav-admin-mgmt').addEventListener('click', () => switchPanel('admin-mgmt'));
@@ -622,6 +835,13 @@
     // Modal Triggers (Export Excel)
     document.getElementById('btn-open-modal-export').addEventListener('click', () => document.getElementById('modal-export').classList.add('active'));
     document.getElementById('btn-close-modal-export').addEventListener('click', () => document.getElementById('modal-export').classList.remove('active'));
+
+    // Modal Triggers (Kehadiran & Member)
+    document.getElementById('btn-open-modal-attendance').addEventListener('click', () => openAttendanceInputModal());
+    document.getElementById('btn-close-modal-att').addEventListener('click', () => document.getElementById('modal-attendance-input').classList.remove('active'));
+
+    document.getElementById('btn-open-modal-member').addEventListener('click', () => openMemberMgmtModal());
+    document.getElementById('btn-close-modal-member').addEventListener('click', () => document.getElementById('modal-member-mgmt').classList.remove('active'));
 
     async function fetchData() {
       try {
@@ -916,6 +1136,479 @@
       await fetch(GAS_URL, { method: 'POST', redirect: 'follow', body: fd });
       fetchAndRenderAdmins();
     };
+
+    // ══════════════════════════════════════════════════════════════
+    // MODUL KEHADIRAN & MEMBER MANAGEMENT
+    // ══════════════════════════════════════════════════════════════
+
+    async function initAttendancePanel() {
+      const filterMonthInput = document.getElementById('att-filter-month');
+      if (!filterMonthInput.value) {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        filterMonthInput.value = `${y}-${m}`;
+      }
+
+      await fetchMembers();
+      await fetchAttendance();
+    }
+
+    async function fetchMembers() {
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_members`, { redirect: 'follow' });
+        const json = await res.json();
+        allMembers = json.data || [];
+      } catch (err) {
+        allMembers = [];
+      }
+      populateKoordinatorDropdowns();
+      renderMemberTable();
+    }
+
+    function populateKoordinatorDropdowns() {
+      const koordinatorSet = new Set();
+      allMembers.forEach(m => {
+        if (m.namaKoordinator && m.namaKoordinator.trim()) {
+          koordinatorSet.add(m.namaKoordinator.trim());
+        }
+      });
+      const koordinatorList = Array.from(koordinatorSet).sort();
+
+      // Dropdown Filter di Panel Kehadiran
+      const filterSelect = document.getElementById('att-filter-koordinator');
+      const currentFilterVal = filterSelect.value;
+      filterSelect.innerHTML = '<option value="all">Semua Koordinator</option>' +
+        koordinatorList.map(k => `<option value="${k}">${k}</option>`).join('');
+      if (koordinatorList.includes(currentFilterVal)) {
+        filterSelect.value = currentFilterVal;
+      }
+
+      // Dropdown di Modal Input Kehadiran
+      const modalSelect = document.getElementById('input-att-koordinator');
+      modalSelect.innerHTML = '<option value="">-- Pilih Koordinator --</option>' +
+        koordinatorList.map(k => `<option value="${k}">${k}</option>`).join('');
+
+      // Datalist di Modal Kelola Member
+      const dataList = document.getElementById('list-koordinator-datalist');
+      if (dataList) {
+        dataList.innerHTML = koordinatorList.map(k => `<option value="${k}">`).join('');
+      }
+
+      // Summary Card Koordinator & Member
+      document.getElementById('metric-att-total-members').textContent = allMembers.length;
+      document.getElementById('metric-att-total-koordinator').textContent = koordinatorList.length;
+    }
+
+    async function fetchAttendance() {
+      const tbody = document.getElementById('att-matrix-tbody');
+      tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; padding:32px; color:var(--gray-500);">Memuat data kehadiran...</td></tr>';
+
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_attendance`, { redirect: 'follow' });
+        const json = await res.json();
+        allAttendance = json.data || [];
+      } catch (err) {
+        allAttendance = [];
+      }
+
+      renderAttendanceMatrix();
+    }
+
+    function renderAttendanceMatrix() {
+      const monthVal = document.getElementById('att-filter-month').value;
+      const koordinatorFilter = document.getElementById('att-filter-koordinator').value;
+
+      if (!monthVal) return;
+
+      const [yearStr, monthStr] = monthVal.split('-');
+      const year = parseInt(yearStr, 10);
+      const month = parseInt(monthStr, 10);
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      const monthName = new Date(year, month - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      document.getElementById('att-matrix-period-badge').textContent = `Periode: ${monthName}`;
+
+      let membersToDisplay = [...allMembers];
+      if (koordinatorFilter && koordinatorFilter !== 'all') {
+        membersToDisplay = membersToDisplay.filter(m => m.namaKoordinator === koordinatorFilter);
+      }
+
+      const attendanceMap = new Map();
+      let totalHadirMonth = 0;
+      let totalCashMonth = 0;
+
+      allAttendance.forEach(rec => {
+        if (!rec.tanggal) return;
+        const [rY, rM, rD] = rec.tanggal.split('-').map(Number);
+        if (rY === year && rM === month) {
+          const key = `${rec.namaMember.trim().toLowerCase()}_${rec.tanggal}`;
+          attendanceMap.set(key, rec);
+
+          if (rec.status === 'Hadir') {
+            const belongs = membersToDisplay.some(m => m.namaMember.trim().toLowerCase() === rec.namaMember.trim().toLowerCase());
+            if (belongs) {
+              totalHadirMonth += 1;
+              totalCashMonth += Number(rec.nominalIuran || 0);
+            }
+          }
+        }
+      });
+
+      document.getElementById('metric-att-total-sessions').textContent = totalHadirMonth;
+      document.getElementById('metric-att-total-cash').textContent = `Rp ${totalCashMonth.toLocaleString('id-ID')}`;
+
+      // Build THEAD
+      const thead = document.getElementById('att-matrix-thead');
+      let thHtml = '<tr><th class="att-th-member">Nama Member</th>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dObj = new Date(year, month - 1, day);
+        const dayInitial = dObj.toLocaleDateString('id-ID', { weekday: 'narrow' });
+        const isSunday = dObj.getDay() === 0;
+        thHtml += `<th style="text-align:center; min-width:32px; ${isSunday ? 'color:#DC2626;' : ''}">${day}<br><span style="font-size:10px; opacity:0.75;">${dayInitial}</span></th>`;
+      }
+      thHtml += '<th style="text-align:center; min-width:80px; background:#F0FDF4; color:#166534;">Hadir</th>';
+      thHtml += '<th style="text-align:center; min-width:110px; background:#F0FDF4; color:#166534;">Total Iuran</th>';
+      thHtml += '</tr>';
+      thead.innerHTML = thHtml;
+
+      // Build TBODY
+      const tbody = document.getElementById('att-matrix-tbody');
+      if (membersToDisplay.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${daysInMonth + 3}" style="text-align:center; padding:32px; color:var(--gray-500);">
+          Belum ada data member${koordinatorFilter !== 'all' ? ` untuk koordinator <strong>${koordinatorFilter}</strong>` : ''}.<br>
+          <button onclick="openMemberMgmtModal()" class="btn" style="margin-top:8px; padding:6px 14px; background:#991B1B; color:#fff; border-radius:6px; font-size:12px; cursor:pointer;">+ Tambah Member</button>
+        </td></tr>`;
+        return;
+      }
+
+      let tbodyHtml = '';
+      membersToDisplay.forEach(m => {
+        let memberHadirCount = 0;
+        let memberCashSum = 0;
+
+        let cellsHtml = '';
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const key = `${m.namaMember.trim().toLowerCase()}_${dateStr}`;
+          const record = attendanceMap.get(key);
+
+          if (record && record.status === 'Hadir') {
+            memberHadirCount += 1;
+            const nominal = Number(record.nominalIuran || 0);
+            memberCashSum += nominal;
+            const formattedNominal = `Rp ${nominal.toLocaleString('id-ID')}`;
+            const tooltipText = `${day} ${monthName.split(' ')[0]} | Hadir | ${formattedNominal}`;
+            cellsHtml += `<td style="text-align:center;"><span class="att-present-badge has-tooltip" tabindex="0" role="button" aria-label="${m.namaMember} ${tooltipText}" data-tooltip="${tooltipText}" data-member="${m.namaMember}">✓</span></td>`;
+          } else {
+            cellsHtml += `<td style="text-align:center;"><span class="att-absent-mark">-</span></td>`;
+          }
+        }
+
+        tbodyHtml += `<tr>
+          <td class="att-td-member">
+            <div>${m.namaMember}</div>
+            <div style="font-size:11px; font-weight:normal; color:var(--gray-500);">${m.namaKoordinator}</div>
+          </td>
+          ${cellsHtml}
+          <td style="text-align:center; font-weight:bold; color:#166534; background:rgba(220, 252, 231, 0.4);">${memberHadirCount}</td>
+          <td style="text-align:center; font-weight:bold; color:#166534; background:rgba(220, 252, 231, 0.4);">Rp ${memberCashSum.toLocaleString('id-ID')}</td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = tbodyHtml;
+    }
+
+    // Mobile-friendly tap listener untuk badge kehadiran
+    document.getElementById('table-attendance-matrix').addEventListener('click', function(e) {
+      const badge = e.target.closest('.att-present-badge');
+      if (badge) {
+        const member = badge.getAttribute('data-member') || '';
+        const tip = badge.getAttribute('data-tooltip') || '';
+        showAttendanceToast(`🏸 ${member}: ${tip}`);
+      }
+    });
+
+    function showAttendanceToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'toast toast-success';
+      toast.style.cssText = 'background:#166534; box-shadow:0 8px 24px rgba(0,0,0,0.3);';
+      toast.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('toast-out');
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    document.getElementById('btn-apply-att-filter').addEventListener('click', renderAttendanceMatrix);
+    document.getElementById('btn-refresh-att').addEventListener('click', async () => {
+      await fetchMembers();
+      await fetchAttendance();
+    });
+
+    // ── MODAL: INPUT KEHADIRAN ──
+    function openAttendanceInputModal() {
+      const modal = document.getElementById('modal-attendance-input');
+      const dateInput = document.getElementById('input-att-date');
+      if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+      populateKoordinatorDropdowns();
+      renderMemberChecklist();
+      modal.classList.add('active');
+    }
+
+    document.getElementById('input-att-koordinator').addEventListener('change', renderMemberChecklist);
+    document.getElementById('input-att-date').addEventListener('change', renderMemberChecklist);
+
+    function renderMemberChecklist() {
+      const koordinator = document.getElementById('input-att-koordinator').value;
+      const tanggal = document.getElementById('input-att-date').value;
+      const container = document.getElementById('att-member-checklist-container');
+
+      if (!koordinator) {
+        container.innerHTML = '<div style="text-align:center; padding:24px; color:var(--gray-400); font-size:13px;">Silakan pilih koordinator di atas untuk menampilkan anggota</div>';
+        updateAttendanceInputSummary();
+        return;
+      }
+
+      const members = allMembers.filter(m => m.namaKoordinator === koordinator);
+      if (members.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:24px; color:var(--gray-500); font-size:13px;">Belum ada member untuk koordinator ini.</div>';
+        updateAttendanceInputSummary();
+        return;
+      }
+
+      const existingMap = new Map();
+      allAttendance.forEach(a => {
+        if (a.tanggal === tanggal && a.namaKoordinator === koordinator) {
+          existingMap.set(a.namaMember.trim().toLowerCase(), a);
+        }
+      });
+
+      container.innerHTML = members.map(m => {
+        const ex = existingMap.get(m.namaMember.trim().toLowerCase());
+        const isChecked = ex ? ex.status === 'Hadir' : true;
+        const nominal = ex ? Number(ex.nominalIuran || 0) : (Number(m.defaultIuran) || 20000);
+
+        return `
+          <div class="att-input-row" data-member="${m.namaMember}">
+            <label class="att-checkbox-label">
+              <input type="checkbox" class="att-checkbox att-member-check" ${isChecked ? 'checked' : ''} />
+              <span>${m.namaMember}</span>
+            </label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:12px; color:var(--gray-500); font-weight:600;">Rp</span>
+              <input type="number" class="form-input att-member-iuran" value="${nominal}" min="0" step="1000" style="width:110px; height:36px; padding:4px 8px; font-size:13px; color:#000; border:1px solid #ccc;" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.att-member-check, .att-member-iuran').forEach(el => {
+        el.addEventListener('change', updateAttendanceInputSummary);
+        el.addEventListener('input', updateAttendanceInputSummary);
+      });
+
+      updateAttendanceInputSummary();
+    }
+
+    function updateAttendanceInputSummary() {
+      const rows = document.querySelectorAll('#att-member-checklist-container .att-input-row');
+      let count = 0;
+      let totalAmount = 0;
+
+      rows.forEach(r => {
+        const chk = r.querySelector('.att-member-check');
+        const inputIuran = r.querySelector('.att-member-iuran');
+        if (chk && chk.checked) {
+          count++;
+          totalAmount += Number(inputIuran.value) || 0;
+        }
+      });
+
+      document.getElementById('att-summary-count').textContent = `${count} orang`;
+      document.getElementById('att-summary-amount').textContent = `Rp ${totalAmount.toLocaleString('id-ID')}`;
+    }
+
+    document.getElementById('btn-att-check-all').addEventListener('click', () => {
+      document.querySelectorAll('#att-member-checklist-container .att-member-check').forEach(c => c.checked = true);
+      updateAttendanceInputSummary();
+    });
+
+    document.getElementById('btn-att-uncheck-all').addEventListener('click', () => {
+      document.querySelectorAll('#att-member-checklist-container .att-member-check').forEach(c => c.checked = false);
+      updateAttendanceInputSummary();
+    });
+
+    // Form Submit Kehadiran
+    document.getElementById('form-attendance-input').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const tanggal = document.getElementById('input-att-date').value;
+      const koordinator = document.getElementById('input-att-koordinator').value;
+      const btn = document.getElementById('btn-save-attendance');
+
+      if (!tanggal || !koordinator) {
+        alert('Lengkapi tanggal dan koordinator!');
+        return;
+      }
+
+      const rows = document.querySelectorAll('#att-member-checklist-container .att-input-row');
+      if (rows.length === 0) {
+        alert('Tidak ada member yang dapat dicatat!');
+        return;
+      }
+
+      const records = [];
+      rows.forEach(r => {
+        const memberName = r.dataset.member;
+        const isChecked = r.querySelector('.att-member-check').checked;
+        const nominal = Number(r.querySelector('.att-member-iuran').value) || 0;
+
+        records.push({
+          nama_member: memberName,
+          status: isChecked ? 'Hadir' : 'Tidak Hadir',
+          nominal_iuran: isChecked ? nominal : 0
+        });
+      });
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const fd = new URLSearchParams({
+          action: 'save_attendance',
+          tanggal: tanggal,
+          nama_koordinator: koordinator,
+          records: JSON.stringify(records)
+        });
+
+        await fetch(GAS_URL, { method: 'POST', redirect: 'follow', body: fd });
+        document.getElementById('modal-attendance-input').classList.remove('active');
+        await fetchAttendance();
+      } catch (err) {
+        alert('Gagal menyimpan kehadiran. Silakan periksa koneksi.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Kehadiran';
+      }
+    });
+
+    // ── MODAL: KELOLA MEMBER ──
+    function openMemberMgmtModal() {
+      populateKoordinatorDropdowns();
+      renderMemberTable();
+      document.getElementById('modal-member-mgmt').classList.add('active');
+    }
+
+    function renderMemberTable() {
+      const tbody = document.getElementById('member-table-body');
+      const badge = document.getElementById('member-total-badge');
+      if (badge) badge.textContent = `${allMembers.length} Member`;
+
+      if (allMembers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:16px; color:var(--gray-500);">Belum ada member terdaftar</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = allMembers.map(m => `
+        <tr>
+          <td style="padding:8px 12px; font-weight:600;">${m.namaMember}</td>
+          <td style="padding:8px 12px;">${m.namaKoordinator}</td>
+          <td style="padding:8px 12px; color:#15803D;">Rp ${(Number(m.defaultIuran) || 0).toLocaleString('id-ID')}</td>
+          <td style="padding:8px 12px; text-align:center;">
+            <button class="action-btn delete" onclick="deleteMemberAction('${m.idMember}')" title="Hapus Member">🗑️</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('form-add-member').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const nama = document.getElementById('new-member-name').value.trim();
+      const koord = document.getElementById('new-member-koordinator').value.trim();
+      const iuran = document.getElementById('new-member-iuran').value;
+      const btn = document.getElementById('btn-submit-member');
+
+      if (!nama || !koord) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const fd = new URLSearchParams({
+          action: 'add_member',
+          nama_member: nama,
+          nama_koordinator: koord,
+          default_iuran: iuran
+        });
+
+        await fetch(GAS_URL, { method: 'POST', redirect: 'follow', body: fd });
+        document.getElementById('new-member-name').value = '';
+        await fetchMembers();
+        renderAttendanceMatrix();
+      } catch (err) {
+        alert('Gagal menambahkan member.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Member';
+      }
+    });
+
+    window.deleteMemberAction = async function(idMember) {
+      if (!confirm('Hapus member ini dari daftar?')) return;
+      try {
+        const fd = new URLSearchParams({ action: 'delete_member', id_member: idMember });
+        await fetch(GAS_URL, { method: 'POST', redirect: 'follow', body: fd });
+        await fetchMembers();
+        renderAttendanceMatrix();
+      } catch (err) {
+        alert('Gagal menghapus member.');
+      }
+    };
+
+    // ── EXPORT RAW DATA KEHADIRAN KE EXCEL ──
+    document.getElementById('btn-export-attendance-raw').addEventListener('click', () => {
+      if (!allAttendance || allAttendance.length === 0) {
+        alert('Belum ada data kehadiran untuk diexport!');
+        return;
+      }
+
+      const headers = ['No', 'ID Kehadiran', 'Tanggal', 'Koordinator', 'Nama Member', 'Status', 'Nominal Iuran (Rp)', 'Waktu Input'];
+      const dataRows = allAttendance.map((a, idx) => [
+        idx + 1,
+        a.idKehadiran || '',
+        a.tanggal || '',
+        a.namaKoordinator || '',
+        a.namaMember || '',
+        a.status || '',
+        Number(a.nominalIuran || 0),
+        a.createdAt ? new Date(Number(a.createdAt)).toLocaleString('id-ID') : ''
+      ]);
+
+      const wsData = [headers, ...dataRows];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 16 },
+        { wch: 14 },
+        { wch: 20 },
+        { wch: 22 },
+        { wch: 14 },
+        { wch: 18 },
+        { wch: 22 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Raw_Kehadiran');
+
+      const dateStr = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(wb, `Data_Kehadiran_Badminton_${dateStr}.xlsx`);
+    });
   </script>
 </body>
 </html>
